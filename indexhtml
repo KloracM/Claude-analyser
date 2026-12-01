@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>DERIV NEXUS AI</title>
+<style>
+:root{--bg:#080d18;--line:#263751;--text:#edf3ff;--muted:#93a5c2;--green:#35d6a0;--red:#ff6b7d;--gold:#f3c969}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#132542,#080d18 65%);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080d18ed;z-index:5}
+.brand{font-weight:900;letter-spacing:.12em}.brand span{color:var(--green)}.status{font-size:12px;color:var(--muted)}
+main{max-width:1450px;margin:auto;padding:16px;display:grid;gap:15px}
+.panel{background:linear-gradient(160deg,#121e31,#0e1726);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}
+.topgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.layout{display:grid;grid-template-columns:1.3fr .9fr;gap:14px}
+h2{font-size:15px;margin:0 0 12px}h3{font-size:12px;color:var(--muted);margin:0 0 8px}
+.big{font-size:27px;font-weight:800}.muted{color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.pill{border:1px solid var(--line);border-radius:30px;padding:4px 9px;font-size:11px;color:var(--muted)}
+button,select,input{font:inherit}
+button{border:0;border-radius:9px;padding:11px 14px;background:var(--green);color:#062117;font-weight:750;cursor:pointer}
+button.secondary{background:#22334c;color:var(--text);border:1px solid #354b69}
+button.danger{background:#492331;color:#ffdce1;border:1px solid #713546}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{width:100%;background:#091321;color:var(--text);border:1px solid #2a3c58;border-radius:8px;padding:10px;min-width:0}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}.wide{grid-column:1/-1}
+.marketgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.market{background:#0b1524;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.market.active{border-color:var(--green)}.market b{display:block;font-size:12px}.market small{color:var(--muted)}
+.strategygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.strategy{background:#0a1422;border:1px solid var(--line);border-radius:10px;padding:11px;text-align:left;color:var(--text)}
+.strategy.active{border-color:var(--green)}.strategy b{display:block}.strategy small{font-size:11px;color:var(--muted)}
+.digits{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:10px 0}
+.digit{background:#0a1422;border:1px solid var(--line);border-radius:7px;text-align:center;padding:8px 2px}
+.digit.hot{border-color:var(--gold);color:var(--gold)}.digit small{display:block;color:var(--muted);font-size:10px}
+canvas{width:100%;height:230px;display:block;background:#0a1422;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #22314a}th{color:var(--muted)}
+.ticktable{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.log{height:145px;overflow:auto;background:#091321;border:1px solid var(--line);border-radius:9px;padding:9px;font:12px/1.6 monospace;color:#b9c8df}
+.warning{background:#302719;border:1px solid #66502c;color:#f4d89a;padding:10px;border-radius:9px;font-size:12px;margin-bottom:12px}
+.metric{background:#0a1422;border:1px solid var(--line);padding:11px;border-radius:9px;min-width:0}
+.metric strong{display:block;font-size:19px}.metric small{color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:900px){.topgrid,.layout{grid-template-columns:1fr}.marketgrid,.strategygrid{grid-template-columns:repeat(2,1fr)}main{padding:10px}header{padding:13px}}
+@media(max-width:420px){.digits{grid-template-columns:repeat(5,1fr)}.fields{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body>
+<header><div class="brand">DERIV <span>NEXUS AI</span></div>
+<div class="row"><span class="pill" id="connection">CONNECTING</span><span class="status" id="clock">--:--:--</span></div></header>
+<main>
+<section class="topgrid">
+<div class="panel"><h3>SIMULATION P/L</h3><div class="big" id="pnl">$0.00</div><div class="muted">Settled simulations · <span id="settled">0</span></div></div>
+<div class="panel"><h3>SELECTED MARKET</h3><div class="big" id="selectedPrice">—</div><div class="muted" id="selectedName">Volatility 100 Index</div></div>
+<div class="panel"><h3>AI RESEARCH SCANNER</h3><div class="big gold" id="signal">WAIT</div><div class="muted" id="signalNote">Collecting market data</div></div>
+</section>
+
+<section class="panel">
+<div class="row between"><h2>Market scanner</h2><div class="row"><span class="pill" id="tickCount">0 ticks</span><button class="secondary" id="feedBtn">Disconnect feed</button></div></div>
+<div class="marketgrid" id="markets"></div>
+<div class="row between" style="margin-top:15px"><h3>Contract research</h3><span class="muted">Select a strategy to inspect its analysis</span></div>
+<div class="strategygrid" id="strategies">
+<button class="strategy active" data-strategy="DIGITMATCH"><b>Match</b><small>Exact digit</small></button>
+<button class="strategy" data-strategy="DIGITDIFF"><b>Differs</b><small>Any other digit</small></button>
+<button class="strategy" data-strategy="DIGITOVER"><b>Over</b><small>Above barrier</small></button>
+<button class="strategy" data-strategy="DIGITUNDER"><b>Under</b><small>Below barrier</small></button>
+<button class="strategy" data-strategy="CALL"><b>Rise</b><small>Next quote higher</small></button>
+<button class="strategy" data-strategy="PUT"><b>Fall</b><small>Next quote lower</small></button>
+<button class="strategy" data-strategy="DIGITEVEN"><b>Even</b><small>Even last digit</small></button>
+<button class="strategy" data-strategy="DIGITODD"><b>Odd</b><small>Odd last digit</small></button>
+</div>
+<div id="scannerBoxes"></div>
+<div class="row between"><h3 id="scannerTitle">Match analysis</h3><span class="pill" id="scannerSignal">WAIT</span></div>
+<div class="metrics" id="scannerMetrics"></div>
+<div class="row between" style="margin-top:15px"><h3>Last digit distribution</h3><span class="muted" id="digitSummary">Awaiting ticks</span></div>
+<div class="digits" id="digits"></div>
+<div class="row between"><h3>Live ticks · newest first</h3><span class="muted" id="tickFeedStatus">Waiting</span></div>
+<div class="ticktable"><table><thead><tr><th>Time</th><th>Market</th><th>Quote</th><th>Digit</th></tr></thead><tbody id="tickRows"><tr><td colspan="4">No ticks received</td></tr></tbody></table></div>
+</section>
+
+<section class="layout">
+<div class="panel">
+<div class="row between"><h2>Live price action</h2><span class="pill" id="chartSymbol">R_100</span></div>
+<canvas id="chart" width="900" height="300"></canvas>
+<div class="row between" style="margin-top:15px"><h2>Simulation history</h2><span class="muted">Newest first</span></div>
+<div style="overflow:auto"><table><thead><tr><th>Time</th><th>Market</th><th>Contract</th><th>Result</th><th>P/L</th></tr></thead>
+<tbody id="history"><tr><td colspan="5">No simulations yet</td></tr></tbody></table></div>
+</div>
+
+<div class="panel">
+<h2>Bot controls</h2>
+<div class="warning">Digit outcomes are random and uncertain. Historical patterns cannot guarantee the next result. A losing contract loses the full stake.</div>
+<div class="fields">
+<div><label>Contract</label><select id="contract">
+<option value="DIGITMATCH">Match</option><option value="DIGITDIFF">Differs</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option>
+<option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITEVEN">Even</option><option value="DIGITODD">Odd</option></select></div>
+<div><label>Barrier / digit (0–9)</label><input id="barrier" type="number" min="0" max="9" value="5"></div>
+<div><label>Stake ($)</label><input id="stake" type="number" min="0.35" step="0.01" value="1"></div>
+<div><label>Number of trades</label><input id="runs" type="number" min="1" max="100" value="5"></div>
+<div><label>Take-profit ($)</label><input id="takeprofit" type="number" min="0" step="0.01" value="5"></div>
+<div><label>Stop-loss ($, required for demo)</label><input id="stoploss" type="number" min="0" step="0.01" value="3"></div>
+<div class="wide row"><button id="runBtn">RUN SIMULATION</button><button class="danger" id="stopBtn" disabled>STOP</button><button class="secondary" id="resetBtn">RESET</button></div>
+</div>
+<div class="row between" style="margin:14px 0 7px"><h3>Status</h3><span class="pill" id="botStatus">Idle</span></div>
+<div class="log" id="log">DERIV NEXUS AI ready. Waiting for live market data.</div>
+<p class="muted" style="font-size:11px">Simulation payout is illustrative (90%), not a Deriv quote.</p>
+</div>
+</section>
+
+<section class="panel">
+<div class="row between"><h2>Demo account trading <span class="pill" id="demoBadge">NOT CONNECTED</span></h2></div>
+<div class="warning">DEMO ONLY. The app refuses any connection that is not a Deriv demo socket. Your token stays in this page's memory and is never saved. Create a token with trade scope in your Deriv account, and register your own App ID if you use a personal access token.</div>
+<div class="fields">
+<div><label>Access token (demo account)</label><input id="dToken" type="password" autocomplete="off"></div>
+<div><label>Demo account ID (e.g. DOT...)</label><input id="dAcc" type="text" autocomplete="off"></div>
+<div><label>App ID (needed for personal access tokens)</label><input id="dApp" type="text" autocomplete="off"></div>
+<div class="row" style="align-items:end"><button id="dConnect">CONNECT DEMO</button><button class="secondary" id="dDisc" disabled>DISCONNECT</button></div>
+<div class="wide row"><button id="dOne" disabled>1 DEMO TRADE</button><button id="dRun" disabled>RUN DEMO ×N</button><button class="danger" id="dStop" disabled>STOP</button><button class="secondary" id="dClear">CLEAR RECORD</button></div>
+</div>
+<p class="muted" style="font-size:11px">Uses the contract, barrier, stake, trade count, take-profit and stop-loss from Bot controls on the selected market, 1-tick duration. Stake cap $10.</p>
+<h3 style="margin-top:12px">Recorded demo results</h3>
+<div class="metrics" id="dMetrics"></div>
+<div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Time</th><th>Market</th><th>Contract</th><th>Stake</th><th>Result</th><th>P/L</th></tr></thead><tbody id="dRows"></tbody></table></div>
+</section>
+</main>
+
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const symbols=[["R_10","Volatility 10 Index"],["R_25","Volatility 25 Index"],["R_50","Volatility 50 Index"],["R_75","Volatility 75 Index"],["R_100","Volatility 100 Index"],["1HZ10V","Volatility 10 (1s)"],["1HZ25V","Volatility 25 (1s)"],["1HZ50V","Volatility 50 (1s)"],["1HZ75V","Volatility 75 (1s)"],["1HZ100V","Volatility 100 (1s)"]];
+const names={DIGITMATCH:"Match",DIGITDIFF:"Differs",DIGITOVER:"Over",DIGITUNDER:"Under",CALL:"Rise",PUT:"Fall",DIGITEVEN:"Even",DIGITODD:"Odd"};
+const FEEDS=["wss://api.derivws.com/trading/v1/options/ws/public","wss://ws.derivws.com/websockets/v3?app_id=1089"];
+const MAXSTAKE=10;
+const state={symbol:"R_100",strategy:"DIGITMATCH",prices:{},ticks:{},liveTicks:[],totalTicks:0,ws:null,feed:true,reconnectTimer:null,reconnectDelay:1500,feedIdx:0,opened:false,running:false,pending:null,completed:0,runLimit:5,pnl:0,settled:0,history:[],tp:5,sl:3};
+const stamp=()=>new Date().toLocaleTimeString();
+const fmt=n=>Number(n).toFixed(2);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+function log(m){const el=$("log");el.innerHTML=`[${stamp()}] ${esc(m)}<br>`+el.innerHTML}
+
+function lastDigit(q,pip){const d=Math.max(0,Number(pip)||0);return Number(Number(q).toFixed(d).replace(/\D/g,"").slice(-1))}
+
+function renderMarkets(){
+ $("markets").innerHTML=symbols.map(([s,n])=>`<div class="market ${s===state.symbol?"active":""}" data-symbol="${s}"><b>${n}</b><small>${state.prices[s]??"—"} · ${s}</small></div>`).join("");
+ $("markets").querySelectorAll("[data-symbol]").forEach(el=>{el.onclick=()=>{state.symbol=el.dataset.symbol;updateSelected();renderMarkets();renderDigits();analyze();renderScannerBoxes()}});
+}
+function updateSelected(){
+ $("selectedPrice").textContent=state.prices[state.symbol]??"—";
+ $("selectedName").textContent=symbols.find(x=>x[0]===state.symbol)?.[1]||state.symbol;
+ $("chartSymbol").textContent=state.symbol;drawChart();
+}
+function onTick(t){
+ const symbol=t.symbol,quote=Number(t.quote),pip=Number(t.pip_size)||0;
+ if(!symbol||!Number.isFinite(quote))return;
+ const digit=lastDigit(quote,pip),series=state.ticks[symbol]||(state.ticks[symbol]=[]);
+ const item={quote,digit,time:Date.now(),sequence:state.totalTicks+1};
+ series.push(item);if(series.length>500)series.shift();
+ state.prices[symbol]=quote;state.totalTicks++;
+ state.liveTicks.unshift({time:stamp(),symbol,quote,digit});if(state.liveTicks.length>35)state.liveTicks.pop();
+ if(state.pending&&state.pending.symbol===symbol&&item.sequence>state.pending.entrySequence)settleSimulation(item);
+ $("tickCount").textContent=state.totalTicks+" ticks";
+ if(symbol===state.symbol){renderDigits();analyze();renderScannerBoxes();updateSelected()}
+ renderTickRows();renderMarkets();
+}
+function renderTickRows(){
+ $("tickRows").innerHTML=state.liveTicks.length?state.liveTicks.map(x=>`<tr><td>${x.time}</td><td>${x.symbol}</td><td>${x.quote}</td><td>${x.digit}</td></tr>`).join(""):'<tr><td colspan="4">No ticks received</td></tr>';
+ $("tickFeedStatus").textContent=state.liveTicks.length+" recent ticks";
+}
+function renderDigits(){
+ const recent=(state.ticks[state.symbol]||[]).slice(-100),counts=Array(10).fill(0);
+ recent.forEach(t=>counts[t.digit]++);
+ const max=Math.max(1,...counts);
+ $("digits").innerHTML=counts.map((c,d)=>`<div class="digit ${c===max&&recent.length?"hot":""}"><b>${d}</b><small>${c}</small><small>${recent.length?(c/recent.length*100).toFixed(1):"0.0"}%</small></div>`).join("");
+ $("digitSummary").textContent=recent.length+" observed ticks";
+}
+function analyze(){
+ const recent=(state.ticks[state.symbol]||[]).slice(-100);
+ if(recent.length<20){
+  $("signal").textContent="WAIT";$("signalNote").textContent=`Collecting data: ${recent.length}/20 minimum ticks`;
+  $("scannerSignal").textContent="INSUFFICIENT DATA";renderMetrics(recent);return;
+ }
+ const counts=Array(10).fill(0);recent.forEach(t=>counts[t.digit]++);
+ const hi=Math.max(...counts),mf=counts.indexOf(hi);
+ const even=counts.filter((_,i)=>i%2===0).reduce((a,b)=>a+b,0),odd=recent.length-even;
+ const avg=recent.reduce((s,t)=>s+t.quote,0)/recent.length;
+ const mv=avg?(recent[recent.length-1].quote-recent[0].quote)/avg:0;
+ let signal="WAIT",note="No sufficiently clear research signal.";
+ if(Math.abs(mv)>0.00004){signal=mv>0?"UPWARD BIAS":"DOWNWARD BIAS";note="Short-term price movement observed. Not a guarantee."}
+ $("signal").textContent=signal;$("signalNote").textContent=`Frequent digit: ${mf} (${hi}/${recent.length}). ${note}`;
+ $("scannerSignal").textContent=signal;renderMetrics(recent,counts,mf,even,odd);
+}
+function renderMetrics(recent,counts=[],digit="—",even=0,odd=0){
+ const n=recent.length,p=n&&digit!=="—"?(counts[digit]/n*100).toFixed(1)+"%":"—";
+ $("scannerMetrics").innerHTML=`<div class="metric"><small>Sample size</small><strong>${n}</strong></div><div class="metric"><small>Most frequent digit</small><strong>${digit}</strong><small>${p} of sample</small></div><div class="metric"><small>Even / Odd count</small><strong>${even} / ${odd}</strong></div>`;
+}
+function drawChart(){
+ const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle="#1d2c43";ctx.lineWidth=1;
+ for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(0,h*i/6);ctx.lineTo(w,h*i/6);ctx.stroke()}
+ const v=(state.ticks[state.symbol]||[]).slice(-100).map(t=>t.quote);if(v.length<2)return;
+ const min=Math.min(...v),range=(Math.max(...v)-min)||1;
+ ctx.strokeStyle="#35d6a0";ctx.lineWidth=2;ctx.beginPath();
+ v.forEach((q,i)=>{const x=i*w/(v.length-1),y=h-12-((q-min)/range)*(h-24);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+}
+function renderScannerBoxes(){
+ const ticks=(state.ticks[state.symbol]||[]).slice(-5).reverse(),b=Number($("barrier").value)||5;
+ $("scannerTitle").textContent=names[state.strategy]+" analysis";
+ $("strategies").querySelectorAll("[data-strategy]").forEach(x=>x.classList.toggle("active",x.dataset.strategy===state.strategy));
+ const box=$("scannerBoxes");box.innerHTML="";
+ const grid=document.createElement("div");grid.className="strategygrid";
+ Object.entries(names).forEach(([type,name])=>{
+  let r="Waiting for ticks";
+  if(ticks.length){
+   const d=ticks[0].digit;
+   if(type==="DIGITMATCH")r=`Digit ${d}: ${d===b?"MATCH":"NO MATCH"}`;
+   if(type==="DIGITDIFF")r=`Digit ${d}: ${d!==b?"DIFFERS":"MATCHES"}`;
+   if(type==="DIGITOVER")r=`Digit ${d}: ${d>b?"OVER":"NOT OVER"}`;
+   if(type==="DIGITUNDER")r=`Digit ${d}: ${d<b?"UNDER":"NOT UNDER"}`;
+   if(type==="DIGITEVEN"||type==="DIGITODD")r=`Latest digit is ${d%2?"ODD":"EVEN"}`;
+   if((type==="CALL"||type==="PUT")&&ticks.length>1){const a=ticks[0].quote,p=ticks[1].quote;r="Latest movement: "+(a>p?"RISE":a<p?"FALL":"UNCHANGED")}
+  }
+  const btn=document.createElement("button");btn.className="strategy";btn.innerHTML=`<b>${name}</b><small>${r}</small>`;
+  btn.onclick=()=>selectStrategy(type);grid.appendChild(btn);
+ });
+ box.appendChild(grid);
+}
+function selectStrategy(t){state.strategy=t;$("contract").value=t;analyze();renderScannerBoxes()}
+$("strategies").querySelectorAll("[data-strategy]").forEach(b=>b.onclick=()=>selectStrategy(b.dataset.strategy));
+$("contract").onchange=()=>selectStrategy($("contract").value);
+$("barrier").oninput=renderScannerBoxes;
+
+/* Public market data (new Deriv endpoint first, legacy as fallback) */
+function connect(){
+ if(!state.feed)return;
+ if(state.ws&&(state.ws.readyState===0||state.ws.readyState===1))return;
+ $("connection").textContent="CONNECTING";state.opened=false;
+ try{state.ws=new WebSocket(FEEDS[state.feedIdx])}catch(e){log("Connection error: "+e.message);scheduleReconnect();return}
+ state.ws.onopen=()=>{
+  state.opened=true;state.reconnectDelay=1500;$("connection").textContent="CONNECTED";log("Connected to Deriv market data.");
+  symbols.forEach(([s])=>state.ws.send(JSON.stringify({ticks:s,subscribe:1})));
+ };
+ state.ws.onmessage=e=>{
+  let m;try{m=JSON.parse(e.data)}catch(_){return}
+  if(m.error){log("API message: "+m.error.message);return}
+  if(m.msg_type==="tick"&&m.tick)onTick(m.tick);
+ };
+ state.ws.onclose=()=>{
+  $("connection").textContent="DISCONNECTED";
+  if(!state.opened)state.feedIdx=(state.feedIdx+1)%FEEDS.length;
+  log("Market connection closed.");scheduleReconnect();
+ };
+ state.ws.onerror=()=>{$("connection").textContent="CONNECTION ERROR"};
+}
+function scheduleReconnect(){
+ if(!state.feed||state.reconnectTimer)return;
+ state.reconnectTimer=setTimeout(()=>{state.reconnectTimer=null;connect()},state.reconnectDelay);
+ state.reconnectDelay=Math.min(state.reconnectDelay*1.7,15000);
+}
+$("feedBtn").onclick=()=>{
+ if(state.feed){state.feed=false;clearTimeout(state.reconnectTimer);state.reconnectTimer=null;state.ws?.close();$("feedBtn").textContent="Connect feed";$("connection").textContent="DISCONNECTED"}
+ else{state.feed=true;$("feedBtn").textContent="Disconnect feed";connect()}
+};
+
+/* Simulation engine */
+function startSimulation(){
+ if(state.running)return;
+ const stake=Number($("stake").value),b=Number($("barrier").value);
+ if(!Number.isFinite(stake)||stake<0.35){log("Enter a valid stake.");return}
+ if(!Number.isInteger(b)||b<0||b>9){log("Barrier must be a whole number 0–9.");return}
+ if((state.ticks[state.symbol]||[]).length<2){log("Collect more live ticks first.");return}
+ state.runLimit=Math.max(1,Math.min(100,parseInt($("runs").value)||1));
+ state.tp=Math.max(0,Number($("takeprofit").value)||0);state.sl=Math.max(0,Number($("stoploss").value)||0);
+ state.completed=0;state.running=true;state.pending=null;
+ $("runBtn").disabled=true;$("stopBtn").disabled=false;$("botStatus").textContent="Running";
+ log(`Simulation started on ${state.symbol}.`);prepareSimulation();
+}
+function prepareSimulation(){
+ if(!state.running||state.pending)return;
+ if(state.completed>=state.runLimit)return finishSimulation("Trade count completed.");
+ if(state.tp>0&&state.pnl>=state.tp)return finishSimulation("Take-profit reached.");
+ if(state.sl>0&&state.pnl<=-state.sl)return finishSimulation("Stop-loss reached.");
+ const t=state.ticks[state.symbol]||[];if(!t.length){log("Waiting for a live tick.");return}
+ const l=t[t.length-1];
+ state.pending={symbol:state.symbol,type:state.strategy,barrier:Number($("barrier").value),stake:Number($("stake").value),entryQuote:l.quote,entrySequence:state.totalTicks};
+ $("botStatus").textContent="WAITING FOR NEXT TICK";log(`${names[state.strategy]} simulation entered. Waiting for a NEW tick.`);
+}
+function wins(type,barrier,entryQuote,next){
+ const d=next.digit;
+ switch(type){
+  case"DIGITMATCH":return d===barrier;case"DIGITDIFF":return d!==barrier;case"DIGITOVER":return d>barrier;case"DIGITUNDER":return d<barrier;
+  case"DIGITEVEN":return d%2===0;case"DIGITODD":return d%2===1;case"CALL":return next.quote>entryQuote;case"PUT":return next.quote<entryQuote;
+ }return false;
+}
+function settleSimulation(next){
+ const e=state.pending;if(!e)return;state.pending=null;
+ const won=wins(e.type,e.barrier,e.entryQuote,next),profit=won?e.stake*0.9:-e.stake;
+ state.pnl+=profit;state.settled++;state.completed++;
+ state.history.unshift({time:stamp(),symbol:e.symbol,type:e.type,result:won?"WIN":"LOSS",profit});state.history=state.history.slice(0,50);
+ $("pnl").textContent=(state.pnl>=0?"+":"")+"$"+fmt(state.pnl);$("pnl").className="big "+(state.pnl>=0?"green":"red");$("settled").textContent=state.settled;
+ $("history").innerHTML=state.history.map(r=>`<tr><td>${r.time}</td><td>${r.symbol}</td><td>${names[r.type]}</td><td class="${r.result==="WIN"?"green":"red"}">${r.result}</td><td class="${r.profit>=0?"green":"red"}">${r.profit>=0?"+":""}$${fmt(r.profit)}</td></tr>`).join("");
+ log(`${won?"WIN":"LOSS"} · ${names[e.type]} · ${e.symbol} · P/L $${fmt(profit)}`);
+ if(state.running)prepareSimulation();
+}
+function finishSimulation(m){state.running=false;state.pending=null;$("runBtn").disabled=false;$("stopBtn").disabled=true;$("botStatus").textContent="Idle";log(m)}
+$("runBtn").onclick=startSimulation;
+$("stopBtn").onclick=()=>finishSimulation("Simulation stopped by user.");
+$("resetBtn").onclick=()=>{
+ if(state.running){log("Stop the simulation before resetting.");return}
+ state.pnl=0;state.settled=0;state.completed=0;state.history=[];
+ $("pnl").textContent="$0.00";$("pnl").className="big";$("settled").textContent="0";
+ $("history").innerHTML='<tr><td colspan="5">No simulations yet</td></tr>';log("Simulation session reset.");
+};
+
+/* ===== Demo account trading (demo sockets only) ===== */
+const D={ws:null,ok:false,busy:false,auto:false,done:0,limit:1,pnl:0,cur:null,sub:null,timer:null,rec:[]};
+try{D.rec=JSON.parse(localStorage.getItem("nexusDemoRecord")||"[]")}catch(_){D.rec=[]}
+const saveRec=()=>{try{localStorage.setItem("nexusDemoRecord",JSON.stringify(D.rec.slice(0,500)))}catch(_){}};
+function dUi(){
+ const on=D.ok;
+ $("demoBadge").textContent=on?"DEMO CONNECTED":"NOT CONNECTED";
+ $("dOne").disabled=!on||D.busy||D.auto;$("dRun").disabled=!on||D.busy||D.auto;$("dStop").disabled=!D.auto;
+ $("dConnect").disabled=on;$("dDisc").disabled=!on;
+}
+function dRender(){
+ const n=D.rec.length,w=D.rec.filter(r=>r.profit>0).length,net=D.rec.reduce((s,r)=>s+r.profit,0);
+ $("dMetrics").innerHTML=`<div class="metric"><small>Recorded trades</small><strong>${n}</strong></div><div class="metric"><small>Win rate</small><strong>${n?(w/n*100).toFixed(1)+"%":"—"}</strong><small>${w} W / ${n-w} L</small></div><div class="metric"><small>Net P/L</small><strong class="${net>=0?"green":"red"}">${net>=0?"+":""}$${fmt(net)}</strong></div>`;
+ $("dRows").innerHTML=n?D.rec.slice(0,50).map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.symbol)}</td><td>${names[r.type]||esc(r.type)}${r.barrier!==undefined?" "+r.barrier:""}</td><td>$${fmt(r.stake)}</td><td class="${r.profit>0?"green":"red"}">${r.profit>0?"WIN":"LOSS"}</td><td class="${r.profit>=0?"green":"red"}">${r.profit>=0?"+":""}$${fmt(r.profit)}</td></tr>`).join(""):'<tr><td colspan="6">No demo trades recorded</td></tr>';
+}
+function dSend(o){D.ws.send(JSON.stringify(o))}
+function dRelease(){D.busy=false;clearTimeout(D.timer);dUi()}
+async function dConnect(){
+ const tok=$("dToken").value.trim(),acc=$("dAcc").value.trim(),app=$("dApp").value.trim();
+ if(!tok||!acc){log("Demo: enter a token and your demo account ID.");return}
+ $("dConnect").disabled=true;
+ try{
+  const headers={Authorization:"Bearer "+tok};if(app)headers["Deriv-App-ID"]=app;
+  const r=await fetch(`https://api.derivws.com/trading/v1/options/accounts/${encodeURIComponent(acc)}/otp`,{method:"POST",headers});
+  if(!r.ok)throw new Error("OTP request failed ("+r.status+")");
+  const url=(await r.json())?.data?.url;
+  if(!url||!/^wss:\/\/api\.derivws\.com\/trading\/v1\/options\/ws\/demo/.test(url))throw new Error("Not a demo account socket. Refusing to connect.");
+  D.ws=new WebSocket(url);
+  D.ws.onopen=()=>{D.ok=true;dUi();log("Demo account connected.")};
+  D.ws.onclose=()=>{D.ok=false;D.auto=false;dRelease();log("Demo connection closed.")};
+  D.ws.onerror=()=>log("Demo connection error.");
+  D.ws.onmessage=dMessage;
+ }catch(e){log("Demo: "+e.message+" (a browser block such as CORS would also show here).");$("dConnect").disabled=false}
+ $("dToken").value="";
+}
+function dMessage(ev){
+ let m;try{m=JSON.parse(ev.data)}catch(_){return}
+ if(m.error){log("Demo API: "+m.error.message);D.auto=false;dRelease();return}
+ if(m.msg_type==="proposal"&&D.cur&&!D.cur.bought){
+  D.cur.bought=true;dSend({buy:m.proposal.id,price:Number(m.proposal.ask_price)});
+ }else if(m.msg_type==="buy"){
+  log(`Demo contract ${m.buy.contract_id} bought at $${fmt(m.buy.buy_price)}.`);
+  dSend({proposal_open_contract:1,contract_id:m.buy.contract_id,subscribe:1});
+ }else if(m.msg_type==="proposal_open_contract"){
+  const c=m.proposal_open_contract;if(!c||!c.is_sold||!D.cur)return;
+  if(m.subscription?.id)dSend({forget:m.subscription.id});
+  const profit=Number(c.profit),cur=D.cur;D.cur=null;
+  D.rec.unshift({time:stamp(),symbol:cur.symbol,type:cur.type,barrier:cur.barrier,stake:cur.stake,profit});saveRec();
+  D.pnl+=profit;D.done++;dRender();
+  log(`DEMO ${profit>0?"WIN":"LOSS"} · ${names[cur.type]} · P/L $${fmt(profit)}`);
+  dRelease();dNext();
+ }
+}
+function dTrade(){
+ if(!D.ok||D.busy)return false;
+ const stake=Number($("stake").value),type=$("contract").value,b=Number($("barrier").value),symbol=state.symbol;
+ if(!(stake>=0.35)||stake>MAXSTAKE){log(`Demo: stake must be between 0.35 and ${MAXSTAKE}.`);return false}
+ const req={proposal:1,amount:stake,basis:"stake",contract_type:type,currency:"USD",duration:1,duration_unit:"t",symbol};
+ if(["DIGITMATCH","DIGITDIFF","DIGITOVER","DIGITUNDER"].includes(type)){
+  if(!Number.isInteger(b)||b<0||b>9){log("Demo: barrier must be 0–9.");return false}req.barrier=String(b);
+ }
+ D.cur={type,symbol,stake,barrier:req.barrier!==undefined?b:undefined,bought:false};D.busy=true;dUi();
+ D.timer=setTimeout(()=>{log("Demo: no response. Check your Deriv statement before retrying to avoid a duplicate.");D.auto=false;D.cur=null;dRelease()},20000);
+ dSend(req);return true;
+}
+function dNext(){
+ if(!D.auto)return;
+ const tp=Number($("takeprofit").value)||0,sl=Number($("stoploss").value)||0;
+ let why="";
+ if(D.done>=D.limit)why="Trade count completed.";
+ else if(tp>0&&D.pnl>=tp)why="Take-profit reached.";
+ else if(sl>0&&D.pnl<=-sl)why="Stop-loss reached.";
+ if(why){D.auto=false;dUi();log("Demo run ended: "+why);return}
+ setTimeout(()=>{if(D.auto&&!dTrade()){D.auto=false;dUi()}},1500);
+}
+$("dConnect").onclick=dConnect;
+$("dDisc").onclick=()=>{D.auto=false;D.ws?.close()};
+$("dOne").onclick=()=>{D.auto=false;dTrade()};
+$("dRun").onclick=()=>{
+ const sl=Number($("stoploss").value)||0;
+ if(sl<=0){log("Demo: set a stop-loss above 0 before running multiple trades.");return}
+ D.limit=Math.max(1,Math.min(100,parseInt($("runs").value)||1));D.done=0;D.pnl=0;D.auto=true;dUi();
+ if(!dTrade()){D.auto=false;dUi()}
+};
+$("dStop").onclick=()=>{D.auto=false;dUi();log("Demo run stopped after the current contract.")};
+$("dClear").onclick=()=>{D.rec=[];saveRec();dRender()};
+
+setInterval(()=>{$("clock").textContent=new Date().toLocaleTimeString()},1000);
+renderMarkets();renderDigits();renderMetrics([]);renderScannerBoxes();updateSelected();dRender();dUi();connect();
+})();
+</script>
+</body></html>
